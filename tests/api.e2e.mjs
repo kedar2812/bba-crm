@@ -333,6 +333,14 @@ async function main() {
     r = await c.get(p, params)
     check(`GET ${p} ${new URLSearchParams(params)}`, r.ok, r.error)
   }
+  // Public members list (home page + /members): approved members only, no contact details.
+  r = await new Client().get('public/members')
+  const pubMembers = r.data ?? []
+  check('public members list matches approved members', r.ok && pubMembers.length === allMembers.length, { public: pubMembers.length, approved: allMembers.length })
+  check('public members list has name, business, category and photo only', pubMembers.every((m) => JSON.stringify(Object.keys(m).sort()) === '["business","category","name","photo"]'), pubMembers[0])
+  check('public member photos are absolute links to the dashboard', pubMembers.filter((m) => m.photo).every((m) => /^https?:\/\/[^/]+\/uploads\/avatars\//.test(m.photo)), pubMembers.find((m) => m.photo))
+  check('public members list leaves out admins and pending applicants', !pubMembers.some((m) => /admin/i.test(m.name)) && !JSON.stringify(pubMembers).includes('@'), pubMembers.map((m) => m.name))
+
   r = await A.get('admin/overview')
   check('member blocked from admin API (403)', r.status === 403, r)
   r = await new Client().get('dashboard')

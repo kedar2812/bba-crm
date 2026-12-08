@@ -6,6 +6,7 @@ import { Logo } from '@/components/Brand'
 import { api } from '@/lib/api'
 import { appHref } from '@/lib/config'
 import { fmtClock, inr, parseDate } from '@/lib/format'
+import { MemberRows, usePublicMembers } from '../members/PublicMembers'
 import { GOLD, GOLD_INK, HEAD, LEDGER, SIGN, FAMILY } from './style'
 
 /*
@@ -222,9 +223,14 @@ export default function Landing() {
                 <span className="mt-0.5 text-[14px] font-medium text-black/75 sm:text-[15px]">Burhani Business Association</span>
               </span>
             </a>
-            <a href={appHref('/login')} className="-mr-2 rounded-[6px] px-2 py-2 text-[16px] font-semibold underline decoration-2 underline-offset-[6px] hover:decoration-[3px]">
-              Log in
-            </a>
+            <div className="-mr-2 flex items-center gap-1 sm:gap-3">
+              <a href="/members" className="rounded-[6px] px-2 py-2 text-[16px] font-semibold underline decoration-2 underline-offset-[6px] hover:decoration-[3px]">
+                Members
+              </a>
+              <a href={appHref('/login')} className="rounded-[6px] px-2 py-2 text-[16px] font-semibold underline decoration-2 underline-offset-[6px] hover:decoration-[3px]">
+                Log in
+              </a>
+            </div>
           </nav>
 
           {next && <NextMeetingTicket m={next} />}
@@ -289,6 +295,8 @@ export default function Landing() {
             </div>
           </section>
         )}
+
+        <MembersSection />
 
         {/* What members do */}
         <section style={{ background: LEDGER }}>
@@ -396,6 +404,38 @@ export default function Landing() {
         </div>
       </footer>
     </div>
+  )
+}
+
+const HOME_MEMBERS = 10
+
+/** Registered members, live from the dashboard; the full list is on /members. */
+function MembersSection() {
+  const q = usePublicMembers()
+  const members = q.data ?? []
+  if (members.length === 0) return null
+  return (
+    <section className="border-t-2 border-black">
+      <div className="mx-auto max-w-[1240px] px-5 py-20 sm:px-8 md:py-28">
+        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h2 className="text-[36px] leading-[1.05] md:text-[56px]" style={HEAD}>
+              Our members
+            </h2>
+            <p className="mt-3 max-w-[44ch] text-[18px] leading-[1.5] text-black/70">The business owners in BBA, and the work they do.</p>
+          </div>
+          <a
+            href="/members"
+            className="inline-flex h-14 shrink-0 items-center justify-center self-start rounded-[6px] bg-black px-7 text-[17px] font-semibold text-white transition-colors hover:bg-[#2b2b2b] md:self-auto"
+          >
+            See all {members.length} members
+          </a>
+        </div>
+        <div className="mt-10">
+          <MemberRows members={members.slice(0, HOME_MEMBERS)} />
+        </div>
+      </div>
+    </section>
   )
 }
 

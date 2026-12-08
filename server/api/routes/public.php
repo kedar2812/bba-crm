@@ -50,6 +50,30 @@ route('GET', 'public/trades', function () {
 }, array('public' => true));
 
 /**
+ * Approved members for the public website (home page + bbanetworking.com/members):
+ * name, business, category and profile photo only. Read live, so a member shows up as soon as an
+ * admin approves them and disappears when they are suspended or removed.
+ */
+route('GET', 'public/members', function () {
+    $rows = all("SELECT m.full_name AS name, m.business_name AS business, m.photo_path,
+            COALESCE(NULLIF(TRIM(m.category_other), ''), c.name, '') AS category
+        FROM members m LEFT JOIN categories c ON c.id = m.category_id
+        WHERE m.status = 'approved' AND m.role = 'member'
+        ORDER BY LOWER(m.full_name)");
+    $out = array();
+    foreach ($rows as $r) {
+        $out[] = array(
+            'name' => trim((string) $r['name']),
+            'business' => trim((string) $r['business']),
+            'category' => trim((string) $r['category']),
+            // Absolute: the website on bbanetworking.com loads it from the dashboard domain.
+            'photo' => $r['photo_path'] ? app_url(photo_url($r['photo_path'])) : null,
+        );
+    }
+    ok($out);
+}, array('public' => true));
+
+/**
  * The landing page's Instagram grid. Posts come from a Behold.so JSON feed
  * (free plan: Behold re-reads Instagram once a day; 1,200 feed requests a month).
  * We fetch it server-side at most once an hour (~720 requests a month), so

@@ -154,7 +154,7 @@ async function main() {
   check('upcoming meetings are offered', r.data.meetings.some((m) => m.id === meetingId), r.data.meetings)
 
   const mobile = `9${stamp}111`.slice(0, 10)
-  const good = { name: 'Visiting Person', mobile: `+91 ${mobile.slice(0, 5)} ${mobile.slice(5)}`, email: 'Visitor@Example.com', business: 'Visitor Traders', category: 'Spices', city: 'Pune', meeting_id: meetingId }
+  const good = { name: 'Visiting Person', mobile: `+91 ${mobile.slice(0, 5)} ${mobile.slice(5)}`, email: 'Visitor@Example.com', business: 'Visitor Traders', category: 'Spices', city: 'Pune', invited_by: 'Ali Member', meeting_id: meetingId }
   r = await publicPost('public/visit', visitForm({ ...good, name: '' }))
   check('name is required', r.status === 422 && !!r.error.fields?.name, r)
   r = await publicPost('public/visit', visitForm({ ...good, mobile: '12345' }))
@@ -165,6 +165,11 @@ async function main() {
   check('a meeting that is not upcoming is refused', r.status === 422 && !!r.error.fields?.meeting_id, r)
   r = await publicPost('public/visit', visitForm(good, { payment_proof: [Buffer.from('<?php echo 1; ?>'), 'pay.png', 'image/png'] }))
   check('a disguised script is refused as the payment screenshot', r.status === 422 && r.error.code === 'upload', r)
+  check('"Who invited you?" and the payment screenshot are compulsory by default', (await anon.get('public/visit-form')).data.fields.filter((f) => (f.id === 'invited_by' || f.id === 'payment_proof') && f.required).length === 2)
+  r = await publicPost('public/visit', visitForm({ ...good, invited_by: '  ' }, { payment_proof: [tinyPng(), 'pay.png', 'image/png'] }))
+  check('who invited the visitor is required', r.status === 422 && !!r.error.fields?.invited_by, r)
+  r = await publicPost('public/visit', visitForm(good))
+  check('the payment screenshot is required', r.status === 422 && !!r.error.fields?.payment_proof && Object.keys(r.error.fields).length === 1, r)
   r = await publicPost('public/visit', visitForm({ ...good, website: 'http://spam.example' }))
   check('honeypot submissions are swallowed', r.ok && r.data.code === null, r)
   r = await publicPost('public/visit', visitForm(good, { payment_proof: [tinyPng(), 'pay.png', 'image/png'] }))
@@ -232,7 +237,7 @@ async function main() {
   check('WhatsApp number is checked', r.status === 422 && !!r.error.fields?.whatsapp_number, r)
 
   const fields = [
-    ...form.fields.map((x) => (x.id === 'name' ? { ...x, label: 'Your full name', required: false, type: 'textarea' } : x)),
+    ...form.fields.map((x) => (x.id === 'name' ? { ...x, label: 'Your full name', required: false, type: 'textarea' } : x.id === 'payment_proof' ? { ...x, required: false } : x)),
     { id: 'diet', label: 'Food preference', type: 'select', required: true, options: ['Veg', 'Non-veg', 'Veg'], help: '' },
     { id: 'consent', label: 'I agree to be contacted', type: 'checkbox', required: true, help: '', options: [] },
   ]
@@ -306,7 +311,7 @@ async function main() {
   check('download is named by date', /filename="bba-backup-\d{4}-\d{2}-\d{2}-\d{4}\.zip"/.test(exp1.disposition), exp1.disposition)
   const z1 = unzip(exp1.buf)
   const manifest = json(z1.get('manifest.json'))
-  check('manifest describes the backup', manifest.format === 'bba-backup' && manifest.schema_version === 8 && manifest.migrations.includes('m008_visit_form'), manifest)
+  check('manifest describes the backup', manifest.format === 'bba-backup' && manifest.schema_version === 9 && manifest.migrations.includes('m009_visit_required'), manifest)
   check('every table is in the backup', ['members', 'referrals', 'one_to_ones', 'meetings', 'attendance', 'visitors', 'visit_requests', 'settings', 'audit_logs', 'notifications', 'categories', 'invites', 'one_photos'].every((t) => z1.has(`database/${t}.json`)), [...z1.keys()].filter((k) => k.startsWith('database/')))
   check('row counts match the manifest', Object.entries(manifest.tables).every(([t, n]) => json(z1.get(`database/${t}.json`)).rows.length === n))
   check('uploaded files are in the backup', manifest.file_count === statusBefore.file_count && [...z1.keys()].filter((k) => k.startsWith('files/')).length === manifest.file_count, [manifest.file_count, statusBefore.file_count])

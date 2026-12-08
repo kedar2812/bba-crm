@@ -58,8 +58,8 @@ function visit_form_defaults()
             visit_field('category', 'What does your business do?', 'text', true, 'For example: interior design, catering, CA practice.'),
             visit_field('address', 'Address', 'textarea', false),
             visit_field('city', 'City', 'text', true),
-            visit_field('invited_by', 'Who invited you?', 'text', false, 'Name of the BBA member, if someone invited you.'),
-            visit_field('payment_proof', 'Payment screenshot', 'file', false, 'A photo or screenshot of the payment, or a PDF receipt.'),
+            visit_field('invited_by', 'Who invited you?', 'text', true, 'Name of the BBA member who invited you.'),
+            visit_field('payment_proof', 'Payment screenshot', 'file', true, 'A photo or screenshot of the payment, or a PDF receipt.'),
         ),
     );
 }

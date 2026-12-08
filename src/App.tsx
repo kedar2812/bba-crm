@@ -9,6 +9,7 @@ import { useMe } from './lib/session'
 const AppLayout = lazy(() => import('./components/AppLayout'))
 const Landing = lazy(() => import('./features/landing/Landing'))
 const Visit = lazy(() => import('./features/visit/Visit'))
+const PublicMembers = lazy(() => import('./features/members/PublicMembers'))
 const Login = lazy(() => import('./features/auth/Login'))
 const Join = lazy(() => import('./features/auth/Join'))
 const Forgot = lazy(() => import('./features/auth/Forgot'))
@@ -102,6 +103,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={IS_DASHBOARD && !import.meta.env.DEV ? <Navigate to="/app" replace /> : <Landing />} />
           <Route path="/visit" element={<Visit />} />
+          <Route path="/members" element={<PublicMembers />} />
           <Route path="/join" element={<Join />} />
           <Route path="/invite/:token" element={<Join />} />
           <Route path="/login" element={<Login />} />

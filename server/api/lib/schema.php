@@ -8,7 +8,7 @@
 
 function schema_version()
 {
-    return 8;
+    return 9;
 }
 
 function ddl($sql)
@@ -56,7 +56,7 @@ function run_migrations()
         flock($lock, LOCK_EX);
     }
     $done = applied_migrations();
-    $list = array('m001_base', 'm002_seed', 'm003_landing_copy', 'm004_invites', 'm005_instagram_feed', 'm006_one_photos', 'm007_attendance_substitute', 'm008_visit_form');
+    $list = array('m001_base', 'm002_seed', 'm003_landing_copy', 'm004_invites', 'm005_instagram_feed', 'm006_one_photos', 'm007_attendance_substitute', 'm008_visit_form', 'm009_visit_required');
     foreach ($list as $m) {
         if (in_array($m, $done, true)) {
             continue;
@@ -467,6 +467,27 @@ function m008_visit_form()
         }
     }
     // The form itself lives in settings.visit_form, written on the first admin save (defaults until then).
+}
+
+/** Client request (2026-12): "Who invited you?" and the payment screenshot are compulsory on the visitor form. */
+function m009_visit_required()
+{
+    $form = json_decode((string) setting('visit_form', ''), true);
+    if (!is_array($form) || !isset($form['fields']) || !is_array($form['fields'])) {
+        return; // never saved: the defaults already require both
+    }
+    foreach ($form['fields'] as $i => $f) {
+        if (!is_array($f) || !isset($f['id'])) {
+            continue;
+        }
+        if ($f['id'] === 'invited_by' || $f['id'] === 'payment_proof') {
+            $form['fields'][$i]['required'] = true;
+        }
+        if ($f['id'] === 'invited_by' && isset($f['help']) && $f['help'] === 'Name of the BBA member, if someone invited you.') {
+            $form['fields'][$i]['help'] = 'Name of the BBA member who invited you.';
+        }
+    }
+    setting_set('visit_form', json_encode($form, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 }
 
 function ensure_first_admin()
