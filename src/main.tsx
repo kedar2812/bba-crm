@@ -8,8 +8,8 @@ import { DASHBOARD_ORIGIN, IS_MAIN_SITE } from './lib/config'
 import { queryClient } from './lib/session'
 import './styles/index.css'
 
-// The main domain serves the landing page and the visitor form; every app route lives on the dashboard subdomain.
-const SITE_PAGES = ['/', '/index.html', '/visit', '/visit/']
+// The main domain serves the landing page, the visitor form and the members list; every app route lives on the dashboard subdomain.
+const SITE_PAGES = ['/', '/index.html', '/visit', '/visit/', '/members', '/members/']
 const onAppRoute = IS_MAIN_SITE && !SITE_PAGES.includes(window.location.pathname)
 if (onAppRoute) {
   window.location.replace(DASHBOARD_ORIGIN + window.location.pathname + window.location.search)
